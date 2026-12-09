@@ -77,3 +77,25 @@ Detener los servidores:
 ```bash
 docker compose down
 ```
+
+## CI/CD con GitHub Actions (continuación de la práctica)
+
+El workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) se ejecuta en cada `push` a `main` (o manualmente desde la pestaña **Actions**) y hace lo siguiente:
+
+1. **build-and-push**: construye la imagen, la prueba (página HTTP y `sshd` activos) y la sube a Docker Hub con las etiquetas `latest` y el SHA del commit.
+2. **deploy**: llama a la API de Render para desplegar la imagen recién subida y espera a que el deploy quede en estado `live`.
+
+Además de `sshd`, el contenedor sirve una página de estado HTTP en el puerto `$PORT` (8080 por defecto), porque Render solo publica servicios HTTP. Localmente se puede ver en `http://localhost:8080` agregando `-p 8080:8080`.
+
+### Configuración (una sola vez)
+
+1. **Docker Hub**: crear un *Personal Access Token* en *Account settings → Personal access tokens* con permiso *Read & Write*.
+2. **Render**: crear un *Web Service* → *Existing image* → `docker.io/<usuario-dockerhub>/ansible-ssh-lab:latest` (subir la imagen primero o ejecutar el workflow una vez). Copiar el **Service ID** (`srv-...`) de la URL del servicio y crear una **API key** en *Account settings → API Keys*.
+3. **GitHub**: en *Settings → Secrets and variables → Actions* crear estos secretos:
+
+| Secreto              | Valor                                  |
+|----------------------|----------------------------------------|
+| `DOCKERHUB_USERNAME` | Usuario de Docker Hub                  |
+| `DOCKERHUB_TOKEN`    | Token de acceso de Docker Hub          |
+| `RENDER_API_KEY`     | API key de Render                      |
+| `RENDER_SERVICE_ID`  | ID del servicio en Render (`srv-...`)  |
