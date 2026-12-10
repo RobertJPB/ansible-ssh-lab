@@ -67,12 +67,17 @@ jobs:
           RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
           IMAGE_URL: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_REPO }}:${{ github.sha }}
         run: |
-          respuesta=$(curl -sS --fail-with-body -X POST \
+          codigo=$(curl -sS -o respuesta.json -w '%{http_code}' -X POST \
             "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys" \
             -H "Authorization: Bearer ${RENDER_API_KEY}" \
             -H "Accept: application/json" \
             -H "Content-Type: application/json" \
             -d "{\"imageUrl\": \"${IMAGE_URL}\"}")
+          respuesta=$(cat respuesta.json)
+          if [ "$codigo" -ge 300 ]; then
+            echo "Render respondió HTTP $codigo: $respuesta"
+            exit 1
+          fi
           deploy_id=$(echo "$respuesta" | jq -r '.id')
           echo "Deploy creado: $deploy_id"
 
